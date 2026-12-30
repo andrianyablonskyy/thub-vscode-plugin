@@ -68,6 +68,16 @@ export function treeItemBoardId(value: unknown): string | undefined {
   return isRecord(value.board) && typeof value.board.id === 'string' ? value.board.id : undefined;
 }
 
+/** A job's id: given as is, from its tree node, or from its open log (thub-job:/A-00042.log). */
+export function treeItemJobId(value: unknown): string | undefined {
+  const raw = typeof value === 'string' ? value
+    : !isRecord(value) ? undefined
+    : isRecord(value.job) ? value.job.id
+    : value.scheme === 'thub-job' && typeof value.path === 'string' ? value.path.replace(/^\/|\.log$/g, '')
+    : typeof value.id === 'string' && value.id.startsWith('job:') ? value.id.slice('job:'.length) : undefined;
+  return typeof raw === 'string' && /^[A-Z]-\d+$/.test(raw) ? raw : undefined;
+}
+
 export function treeItemForwardName(value: unknown): string | undefined {
   if (!isRecord(value) || typeof value.id !== 'string' || !value.id.startsWith('forward:')){
     return undefined;

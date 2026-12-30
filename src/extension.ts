@@ -23,6 +23,7 @@ import { ServicePanel } from './forward/ServicePanel';
 import { RttStore } from './rtt/RttStore';
 import { configureRtt, openRtt, removeRtt } from './rtt/Rtt';
 import { RttTerminals } from './rtt/RttTerminal';
+import { Jobs } from './jobs/Jobs';
 import { reserveFlow } from './reserve/reserveFlow';
 import { Log } from './util/log';
 import { mainFolder, settings } from './util/config';
@@ -52,6 +53,7 @@ export function activate(context: vscode.ExtensionContext): void {
     power = new Power(cli, mgr),
     serial = new SerialTerminals(),
     rttTerminals = new RttTerminals(),
+    jobs = new Jobs(cli, mgr),
     debugTracker = new DebugTracker(mgr, () => {
       statusBar.update();
       ports.refresh();
@@ -64,7 +66,7 @@ export function activate(context: vscode.ExtensionContext): void {
     statusBar = new StatusBar(mgr, debugTracker);
 
   context.subscriptions.push(
-    log, mgr, debugTracker, fab, treeView, ports, statusBar,
+    log, mgr, jobs, debugTracker, fab, treeView, ports, statusBar,
     treeView.onDidChangeVisibility((e) => mgr.setVisible(e.visible)),
     vscode.window.registerWebviewViewProvider('thub.ports', ports),
     vscode.tasks.registerTaskProvider('thub', new ThubTaskProvider(flasher)),
@@ -343,6 +345,11 @@ export function activate(context: vscode.ExtensionContext): void {
     await vscode.env.clipboard.writeText(uri.toString());
     void vscode.window.setStatusBarMessage(`thub: copied ${name}`, 3000);
   });
+  command('thub.openJobLog', (value?: unknown) => jobs.openLog(value));
+  command('thub.rerunJob', (value?: unknown) => jobs.rerun(value, { edit: false }));
+  command('thub.editAndRerunJob', (value?: unknown) => jobs.rerun(value, { edit: true }));
+  command('thub.cancelJob', (value?: unknown) => jobs.cancel(value));
+  command('thub.openJobInBrowser', (value?: unknown) => jobs.openInBrowser(value));
   command('thub.copyEndpoint', async (node?: unknown) => {
     const address = treeItemAddress(node);
     if (!address){

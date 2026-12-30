@@ -15,7 +15,9 @@ const ready: Features = {
   connectRtt: true,
   connectRttTarget: true,
   whoamiJson: true,
-  powerByClient: false
+  powerByClient: false,
+  jobLogs: true,
+  jobRerun: true
 };
 
 function fakeSpawn(answer: (command: string, args: string[]) => [number, string, string?]){
@@ -88,6 +90,18 @@ suite('AgentRuntime', () => {
     assert.equal(await runtime.ensure(cli), '1.1.25');
     assert.equal(f.calls.length, 2);
     assert.equal(f.calls[1].command, 'npm');
+  });
+
+  test('updates a managed Agent for the job commands, but goes on without them when it can\'t', async () => {
+    const older = { ...ready, version: '1.1.27', jobLogs: false, jobRerun: false },
+      attempt = async (npm: [number, string, string?], cliPath = '') => {
+        const f = fakeSpawn((command) => command === 'node' ? [0, 'v24.2.0'] : npm),
+          runtime = new AgentRuntime({ globalStoragePath: '/extension-storage', cliPath: () => cliPath, platform: 'linux', spawn: f.spawn });
+        return { version: await runtime.ensure(fakeCli('1.1.27', older)), calls: f.calls.length };
+      };
+    assert.deepEqual(await attempt([0, 'installed']), { version: '1.1.25', calls: 2 });
+    assert.deepEqual(await attempt([1, '', 'offline']), { version: '1.1.27', calls: 2 });
+    assert.deepEqual(await attempt([0, ''], '/custom/thub'), { version: '1.1.27', calls: 0 });
   });
 
   test('leaves a configured CLI alone and explains how to restore managed Agent mode', async () => {

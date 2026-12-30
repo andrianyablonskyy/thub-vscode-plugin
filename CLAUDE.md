@@ -49,7 +49,9 @@ and then put it behind the same `ThubCli` interface so it can be swapped out.
 | Release | `thub release <client>` |
 | Session | `thub connect <client> --target <cfg> --uart-port 5001 --gdb-port 3333 --video-port 8090 [--rtt <index=address,size[,channel]>]` |
 | Power | `thub power on\|off\|reset <jobId> [--port n] [--delay s]` — see gaps |
-| Jobs | `thub run … --json --detach`, `thub status <id> --json`, `thub jobs --mine --json` |
+| Jobs | `thub run … --json --detach`, `thub status <id> --json`, `thub jobs --mine --json`, `thub cancel <id>` |
+| Job log | `thub logs <id> --follow --json` (NDJSON: `log`, `state`, `waiting`, `end`), one child per open log tab |
+| Rerun | `thub rerun <id> --detach --json --edits-env THUB_RERUN_EDITS` — the changes as JSON in the child's env, never in its arguments: they hold secrets |
 
 Pin ports with the `--*-port` flags (pick free ones first) rather than scraping
 them from output.
@@ -75,6 +77,9 @@ src/
   video/VideoPanel.ts   camera tab + external player / browser
   power/Power.ts
   forward/Forwards.ts
+  jobs/Jobs.ts          job commands: log, rerun, cancel, open in browser
+  jobs/JobLogs.ts       job log as a read-only document (thub-job:/<id>.log)
+  jobs/RerunPanel.ts    Rerun form (webview); rerunEdits.ts turns it into changes
   rtt/RttStore.ts       per-resource RTT search range and up-channel
   rtt/RttTerminal.ts    UTF-8-decoded OpenOCD RTT stream in a VS Code terminal
 test/                   unit (mocha) + integration (@vscode/test-electron)
@@ -173,6 +178,12 @@ Raw TS does not play in a webview `<video>`; don't try.
 ### Power (uhubctl on the Client)
 Buttons: Power-cycle, On, Off; port and off-time pickers.
 
+### Jobs
+Click a recent job for its log. Rerun needs a finished job: with no variables
+it's confirmed and sent as it was, otherwise the form opens, because the
+Coordinator erases `--env` values when a job ends. Never store, log or prefill
+those values. `rerunEdits.ts` mirrors the dashboard's `public/js/rerun-form.js`.
+
 ### Port forwarding / URL proxy
 "THUB PORTS" panel lists UARTs, GDB, video and custom forwards with Open /
 Copy / Update / Remove actions, plus a form for the service name and Client
@@ -232,7 +243,8 @@ Commands (`thub.*`): `signIn`, `refresh`, `reserve`, `extend`, `release`,
 `connect`, `flash`, `buildAndFlash`, `configureFlashAfterBuild`,
 `toggleFlashAfterBuild`, `debug`, `openSerial`, `openVideo`, `powerCycle`,
 `powerOn`, `powerOff`, `addForward`, `updateForward`, `removeForward`,
-`openForward`, `copyForward`, `copyEndpoint`.
+`openForward`, `copyForward`, `copyEndpoint`, `openJobLog`, `rerunJob`,
+`editAndRerunJob`, `cancelJob`, `openJobInBrowser`.
 
 ## Development
 

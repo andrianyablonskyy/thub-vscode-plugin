@@ -101,13 +101,22 @@ suite('ThubCli', () => {
       reserve: 'Usage: thub reserve [options] <client>\n  --for <duration>',
       connect: '  --json   NDJSON on stdout: "ready" …',
       whoami: '  --json   Machine-readable output',
-      power: 'Usage: thub power <action> <jobId>'
+      power: 'Usage: thub power <action> <jobId>',
+      '--help': 'Commands:\n  run [options]     Submit a job; see its logs\n  logs [options] <jobId>  Print a log'
     };
     const { cli } = make((args) => (args[0] === '--version' ? [0, '1.1.24\n'] : [0, help[args[0]] || '']));
     assert.deepEqual(await cli.getFeatures(), {
       version: '1.1.24', reserve: true, connectNdjson: true, connectForward: false, connectRtt: false,
-      connectRttTarget: false, whoamiJson: true, powerByClient: false
+      connectRttTarget: false, whoamiJson: true, powerByClient: false, jobLogs: true, jobRerun: false
     });
+  });
+
+  test('a wrapped description that starts with "logs" isn\'t the logs command', async () => {
+    const { cli } = make((args) => [0, args[0] === '--help'
+        ? '  connect [options] <client>  Share your board\'s UARTs, SWD, RTT\n                              logs, camera and services\n  rerun [options] <jobId>     Again'
+        : '']),
+      { jobLogs, jobRerun } = await cli.getFeatures();
+    assert.deepEqual([jobLogs, jobRerun], [false, true]);
   });
 
   test('connect: pinned ports, --json, the target', async () => {
@@ -162,5 +171,21 @@ suite('ThubCli', () => {
   test('whoami from an older thub without --json: its text', async () => {
     const { cli } = make((args) => (args[0] === 'whoami' && args[1] !== '--help' ? [0, 'alice (User) <a@example.com>\nJobs run in: any resource (no group)\n'] : [0, '']));
     assert.deepEqual(await cli.whoami(), { kind: 'cli', user: { username: 'alice', role: 'user' } });
+  });
+
+  test('a job\'s exit code is its verdict, not a failure to read it', async () => {
+    const { cli } = make((args) => args[1] === 'A-00001' ? [1, '{"id":"A-00001","state":"FAILED"}'] : [4, '', 'Error: Unknown job']);
+    assert.equal((await cli.job('A-00001')).state, 'FAILED');
+    await assert.rejects(cli.job('A-00009'), /Unknown job/);
+  });
+
+  test('a rerun\'s secrets go in the environment: not in the arguments, not in the log', async () => {
+    const { cli, calls, logs } = make(() => [0, '{"jobId":"M-00002"}']),
+      edits = { spec: { suite: 'x' }, env: { TOKEN: 's3cret', PATH: '/x' }, unsetEnv: [] };
+    assert.equal((await cli.rerun('A-00001', edits)).jobId, 'M-00002');
+    assert.deepEqual(calls[0].args, ['rerun', 'A-00001', '--detach', '--edits-env', 'THUB_RERUN_EDITS', '--json']);
+    assert.deepEqual(JSON.parse(calls[0].env.THUB_RERUN_EDITS!), edits);
+    assert.equal(calls[0].env.PATH, process.env.PATH);
+    assert.doesNotMatch(logs.join('\n') + calls[0].args.join(' '), /s3cret/);
   });
 });

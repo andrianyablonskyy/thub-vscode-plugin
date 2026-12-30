@@ -4,7 +4,7 @@
 
 import { spawn as spawnProcess, spawnSync, type ChildProcess, type SpawnOptions } from 'node:child_process';
 import { errorMessage, exitKind, mask, parseJsonOutput, type ExitKind } from './parse';
-import type { Features, ForwardConfig, Job, Me, Resource, RttConfig } from './types';
+import type { Features, ForwardConfig, Job, JobDetails, Me, RerunEdits, Resource, RttConfig } from './types';
 
 export type SpawnFn = (command: string, args: string[], options: SpawnOptions) => ChildProcess;
 
@@ -25,6 +25,16 @@ export interface RunResult {
   stdout: string;
   stderr: string;
 }
+
+export interface RunOptions {
+  timeoutMs?: number;
+  signal?: AbortSignal;
+  /** Added to the child's environment: never logged, unlike its arguments. */
+  extraEnv?: NodeJS.ProcessEnv;
+}
+
+/** Carries a rerun's changes, secrets included, to `thub rerun --edits-env`. */
+const EDITS_ENV = 'THUB_RERUN_EDITS';
 
 /** A thub command that didn't exit 0: its code, kind and message. */
 export class ThubError extends Error {
@@ -95,8 +105,8 @@ export class ThubCli {
   }
 
   /** Runs `thub <args>` (an argument array — never a shell string). */
-  async run(args: string[], { timeoutMs = 60_000, signal }: { timeoutMs?: number; signal?: AbortSignal } = {}): Promise<RunResult> {
-    const env = await this.env(),
+  async run(args: string[], { timeoutMs = 60_000, signal, extraEnv }: RunOptions = {}): Promise<RunResult> {
+    const env = { ...await this.env(), ...extraEnv },
       key = env.THUB_KEY;
     this.opts.log(`$ thub ${args.join(' ')}`);
     return new Promise((resolve, reject) => {
@@ -136,7 +146,7 @@ export class ThubCli {
   }
 
   /** Runs it and throws a ThubError unless it exits 0. */
-  async ok(args: string[], opts?: { timeoutMs?: number; signal?: AbortSignal }): Promise<string> {
+  async ok(args: string[], opts?: RunOptions): Promise<string> {
     const r = await this.run(args, opts);
     if (r.code !== 0){
       throw new ThubError(r.code, exitKind(r.code), errorMessage(r.stderr, `thub ${args[0]} exited with ${r.code}`), r.stderr);
@@ -144,7 +154,7 @@ export class ThubCli {
     return r.stdout;
   }
 
-  async json<T>(args: string[], opts?: { timeoutMs?: number }): Promise<T> {
+  async json<T>(args: string[], opts?: RunOptions): Promise<T> {
     return parseJsonOutput<T>(await this.ok([...args, '--json'], opts));
   }
 
@@ -171,8 +181,8 @@ export class ThubCli {
             return '';
           }
         },
-        [version, reserve, connect, whoami, power] = await Promise.all([
-          this.version(), help('reserve'), help('connect'), help('whoami'), help('power')
+        [version, reserve, connect, whoami, power, commands] = await Promise.all([
+          this.version(), help('reserve'), help('connect'), help('whoami'), help('power'), help()
         ]);
       return {
         version,
@@ -182,7 +192,10 @@ export class ThubCli {
         connectRtt: /--rtt/.test(connect),
         connectRttTarget: /channel\[,target\]/i.test(connect),
         whoamiJson: /--json/.test(whoami),
-        powerByClient: /<client>/.test(power)
+        powerByClient: /<client>/.test(power),
+        // A command's own line (two spaces, name, arguments), not a wrapped description starting with the word.
+        jobLogs: /^ {2}logs [[<]/m.test(commands),
+        jobRerun: /^ {2}rerun [[<]/m.test(commands)
       };
     })();
     return this.features;
@@ -212,6 +225,33 @@ export class ThubCli {
 
   async jobs(): Promise<Job[]> {
     return this.json<Job[]>(['jobs', '--mine']);
+  }
+
+  /** One job in full. Its exit code is the job's verdict: only 4 is a failure. */
+  async job(id: string): Promise<JobDetails> {
+    const r = await this.run(['status', id, '--json']);
+    if (r.code === null || exitKind(r.code) === 'auth' || !r.stdout.trim()){
+      throw new ThubError(r.code, exitKind(r.code), errorMessage(r.stderr, `thub status exited with ${r.code}`), r.stderr);
+    }
+    return parseJsonOutput<JobDetails>(r.stdout);
+  }
+
+  async cancelJob(id: string): Promise<void> {
+    await this.ok(['cancel', id]);
+  }
+
+  /** A new job from a finished one. The changes hold secrets: they go in the environment. */
+  async rerun(id: string, edits: RerunEdits): Promise<{ jobId: string }> {
+    return this.json<{ jobId: string }>(['rerun', id, '--detach', '--edits-env', EDITS_ENV], {
+      extraEnv: { [EDITS_ENV]: JSON.stringify(edits) }
+    });
+  }
+
+  /** The long-lived `thub logs --follow` child of an open job log: NDJSON (JobEvent). */
+  async startLogs(id: string): Promise<ChildProcess> {
+    const args = ['logs', id, '--follow', '--json'];
+    this.opts.log(`$ thub ${args.join(' ')}`);
+    return this.launch(args, { env: await this.env(), stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
   }
 
   /** Reserves (or, already yours, extends from now) for `minutes`. */

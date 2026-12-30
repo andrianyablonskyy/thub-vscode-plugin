@@ -91,6 +91,16 @@ The stream's address is unique to your reservation and stops when the reservatio
 
 The **thub Ports** panel lists every local port of your connected resources (UARTs, GDB, RTT, camera and forwarded services). Use **Add forwarded service…** under **My session** or in the Ports panel, then enter the service name and port on the Client host as `ServiceName:port`, such as `Web UI:3000`. Services are saved locally per resource, restored on reconnect, and can be updated or removed from their tree item or Ports row. Their local tunnel port is assigned automatically; select a service in the tree or choose **Open** in Ports to view its page inside VS Code.
 
+## Jobs
+
+Click a job under **Recent jobs**, or run **thub: Open job log…** with any job's id, to read its log in an editor tab. Search, copy and split view work as in any file. A running job's log keeps updating, and stays at the end unless you scroll up.
+
+- **Rerun job…** runs a finished job again as it was, after a confirmation.
+- **Edit and rerun job…** opens its parameters first: command, arguments, downloads, runner, labels, suite, timeout, priority and USB power.
+- If the job had variables (`--env`), the form always opens: TestHub doesn't keep their values once a job ends, so enter each one again or remove it. The extension doesn't store them either.
+
+The new job is yours, and its log opens by itself. **Cancel job…** and **Open job in browser** are on the same row and in the log tab's title bar.
+
 ## Limitations
 
 These depend on thub features that don't exist yet. The extension says so instead of pretending:

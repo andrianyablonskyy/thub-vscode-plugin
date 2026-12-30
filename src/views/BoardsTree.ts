@@ -7,7 +7,7 @@ import { supportsResourceFeature } from '../session/resourceFeatures';
 import { boardModel, boardState, formatLeft, labelsSummary, msUntil } from '../cli/parse';
 import type { BoardState, ConnectForward, Job, Resource } from '../cli/types';
 import { linkText } from './PortsView';
-import { settings } from '../util/config';
+import { isActiveJob } from '../jobs/jobText';
 
 const accent = new vscode.ThemeColor('thub.accent'),
   idle = new vscode.ThemeColor('thub.idle'),
@@ -169,13 +169,13 @@ export class BoardsTree implements vscode.TreeDataProvider<Node> {
         return this.boardItem(node.board);
       case 'job': {
         const j = node.job,
-          item = new vscode.TreeItem(j.id),
-          url = settings.url();
+          item = new vscode.TreeItem(j.id);
+        item.id = `job:${j.id}`;
+        item.contextValue = isActiveJob(j.state) ? 'job.active' : 'job.finished';
         item.description = `${j.state.toLowerCase()}${j.resource_name ? ` · ${j.resource_name}` : ''}`;
         item.iconPath = new vscode.ThemeIcon(jobIcon(j.state), j.state === 'PASSED' ? new vscode.ThemeColor('thub.ok') : /FAILED|ERROR|TIMEOUT|LOST/.test(j.state) ? error : undefined);
-        if (url){
-          item.command = { command: 'vscode.open', title: 'Open job', arguments: [vscode.Uri.parse(`${url.replace(/\/+$/, '')}/jobs/${j.id}`)] };
-        }
+        item.tooltip = `${j.id} — ${j.state}${j.message ? `\n${j.message}` : ''}\nClick for its log`;
+        item.command = { command: 'thub.openJobLog', title: 'Open job log', arguments: [j.id] };
         return item;
       }
       case 'message': {

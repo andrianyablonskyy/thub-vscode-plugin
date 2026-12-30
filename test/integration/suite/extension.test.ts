@@ -11,7 +11,8 @@ suite('thub extension in VS Code', () => {
   test('every command is registered', async () => {
     const all = await vscode.commands.getCommands(true),
       ours = ['signIn', 'refresh', 'reserve', 'extend', 'release', 'connect', 'flash', 'buildAndFlash', 'configureFlashAfterBuild',
-        'toggleFlashAfterBuild', 'debug', 'openSerial', 'openVideo', 'powerCycle', 'powerOn', 'powerOff', 'forwardPort', 'copyEndpoint'];
+        'toggleFlashAfterBuild', 'debug', 'openSerial', 'openVideo', 'powerCycle', 'powerOn', 'powerOff', 'forwardPort', 'copyEndpoint',
+        'openJobLog', 'rerunJob', 'editAndRerunJob', 'cancelJob', 'openJobInBrowser'];
     for (const c of ours){
       assert.ok(all.includes(`thub.${c}`), `thub.${c}`);
     }

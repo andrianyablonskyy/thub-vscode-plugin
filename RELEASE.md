@@ -2,6 +2,19 @@
 
 What changed in each release, newest first. `## Unreleased` collects the changes since the version on the VS Code Marketplace; `bin/publish` turns that heading into the version and date it releases, and publishes this file as the extension's changelog.
 
+## Unreleased
+
+### Added
+
+- **Job logs in the editor:** click a job under **Recent jobs**, or run **thub: Open job log…**, to read its log in a tab. It follows a running job.
+- **Rerun a job:** **Rerun job…** runs a finished job again as it was; **Edit and rerun job…** opens its command, variables, runner and settings first. Variable values aren't kept by TestHub, so you enter them again; the extension doesn't store them.
+- **Cancel job** and **Open job in browser**, on the job's row and its log tab.
+
+### Changed
+
+- Clicking a job opens its log in VS Code instead of the browser.
+- The managed Agent CLI is updated when it lacks `thub logs` or `thub rerun`. Reruns also need a Coordinator that supports them.
+
 ## 0.1.12 — 2026-11-06
 
 ### Changed

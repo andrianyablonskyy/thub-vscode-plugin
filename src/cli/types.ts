@@ -43,6 +43,55 @@ export interface Job {
   message?: string | null;
 }
 
+export interface JobTarget {
+  type: 'hw' | 'sw';
+  labels?: string[];
+  /** A runner's id; null in RerunEdits: any. */
+  client?: string | null;
+}
+
+export interface JobPower {
+  onStart?: string;
+  onEnd?: string;
+  resetDelaySec?: number;
+}
+
+/** What a job runs (README §4.3). `env` has the names; the values are masked. */
+export interface JobSpec {
+  target: JobTarget;
+  command: string;
+  args?: string[];
+  suite?: string;
+  downloads?: Array<{ url: string }>;
+  timeoutSec: number;
+  priority: number;
+  dryRun?: boolean;
+  power?: JobPower | null;
+  env?: Record<string, string>;
+  user?: string;
+  meta?: Record<string, unknown>;
+}
+
+/** `thub status <id> --json`. */
+export interface JobDetails extends Job {
+  spec: JobSpec;
+  resource?: { id: string | null; name: string } | null;
+}
+
+/** The changes of `thub rerun --edits-env`. */
+export interface RerunEdits {
+  spec: Omit<Partial<JobSpec>, 'target' | 'env' | 'user'> & { target?: Partial<JobTarget> };
+  env: Record<string, string>;
+  unsetEnv: string[];
+}
+
+/** `thub logs --follow --json`: one line (NDJSON). */
+export type JobEvent =
+  | { event: 'log'; seq: number; ts: string; stream: string; line: string }
+  | { event: 'state'; state: string; resource?: string }
+  | { event: 'waiting'; reason: string }
+  | { event: 'end'; state: string };
+
 export interface ConnectPort {
   kind: 'uart' | 'swd' | 'rtt';
   index: number;
@@ -110,4 +159,7 @@ export interface Features {
   whoamiJson: boolean;
   /** `thub power <client>` for a reservation's holder (not yet in thub). */
   powerByClient: boolean;
+  /** `thub logs <jobId>` and `thub rerun <jobId>`. */
+  jobLogs: boolean;
+  jobRerun: boolean;
 }

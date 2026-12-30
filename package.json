@@ -252,6 +252,36 @@
         "title": "Show log",
         "category": "thub",
         "icon": "$(output)"
+      },
+      {
+        "command": "thub.openJobLog",
+        "title": "Open job log…",
+        "category": "thub",
+        "icon": "$(output)"
+      },
+      {
+        "command": "thub.rerunJob",
+        "title": "Rerun job…",
+        "category": "thub",
+        "icon": "$(debug-rerun)"
+      },
+      {
+        "command": "thub.editAndRerunJob",
+        "title": "Edit and rerun job…",
+        "category": "thub",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "thub.cancelJob",
+        "title": "Cancel job…",
+        "category": "thub",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "thub.openJobInBrowser",
+        "title": "Open job in browser",
+        "category": "thub",
+        "icon": "$(link-external)"
       }
     ],
     "menus": {
@@ -357,6 +387,31 @@
           "command": "thub.copyForward",
           "when": "view == thub.boards && viewItem == endpoint.forward",
           "group": "inline@3"
+        },
+        {
+          "command": "thub.rerunJob",
+          "when": "view == thub.boards && viewItem == job.finished",
+          "group": "inline@1"
+        },
+        {
+          "command": "thub.editAndRerunJob",
+          "when": "view == thub.boards && viewItem == job.finished",
+          "group": "inline@2"
+        },
+        {
+          "command": "thub.cancelJob",
+          "when": "view == thub.boards && viewItem == job.active",
+          "group": "inline@1"
+        },
+        {
+          "command": "thub.openJobInBrowser",
+          "when": "view == thub.boards && viewItem =~ /^job\\./",
+          "group": "inline@9"
+        },
+        {
+          "command": "thub.openJobLog",
+          "when": "view == thub.boards && viewItem =~ /^job\\./",
+          "group": "2_job@1"
         }
       ],
       "debug/toolbar": [
@@ -374,6 +429,28 @@
         {
           "command": "thub.reattachDebugger",
           "when": "thub.connected"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "thub.rerunJob",
+          "when": "resourceScheme == thub-job",
+          "group": "navigation@1"
+        },
+        {
+          "command": "thub.editAndRerunJob",
+          "when": "resourceScheme == thub-job",
+          "group": "navigation@2"
+        },
+        {
+          "command": "thub.openJobInBrowser",
+          "when": "resourceScheme == thub-job",
+          "group": "navigation@3"
+        },
+        {
+          "command": "thub.cancelJob",
+          "when": "resourceScheme == thub-job",
+          "group": "2_job@1"
         }
       ]
     },

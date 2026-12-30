@@ -82,7 +82,8 @@ export class AgentRuntime {
   async ensure(cli: RuntimeCli): Promise<string> {
     let version = await cli.version(),
       features = await cli.getFeatures();
-    if (version && this.hasRequiredFeatures(features)){
+    const usable = Boolean(version) && this.hasRequiredFeatures(features);
+    if (version && usable && (this.hasJobFeatures(features) || this.options.cliPath().trim())){
       return version;
     }
 
@@ -93,6 +94,14 @@ export class AgentRuntime {
     const install = this.installPromise ??= this.installManagedAgent();
     try {
       await install;
+    }
+    catch (err){
+      // An Agent that only lacks the job commands still does everything else:
+      // offline, say, the extension goes on with it (and tries again next time).
+      if (version && usable){
+        return version;
+      }
+      throw err;
     }
     finally {
       if (this.installPromise === install){
@@ -125,6 +134,10 @@ export class AgentRuntime {
 
   private hasRequiredFeatures(features: Features): boolean {
     return features.reserve && features.connectNdjson && features.connectRtt && features.connectRttTarget && features.connectForward;
+  }
+
+  private hasJobFeatures(features: Features): boolean {
+    return features.jobLogs && features.jobRerun;
   }
 
   private async requireNode24(): Promise<void> {

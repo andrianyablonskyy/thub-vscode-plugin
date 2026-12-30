@@ -1,5 +1,5 @@
 import * as assert from 'node:assert/strict';
-import { treeItemAddress, treeItemBoardId, treeItemClient, treeItemForwardName, treeItemIndex, treeItemName } from '../../src/views/treeActions';
+import { treeItemAddress, treeItemBoardId, treeItemClient, treeItemForwardName, treeItemIndex, treeItemJobId, treeItemName } from '../../src/views/treeActions';
 
 suite('tree actions', () => {
   test('reads endpoint indices from tree nodes and direct commands', () => {
@@ -29,6 +29,16 @@ suite('tree actions', () => {
     assert.equal(treeItemBoardId({ id: 'board:resource-123', label: 'hil-3' }), 'resource-123');
     assert.equal(treeItemBoardId({ kind: 'board', board: { id: 'resource-456', name: 'hil-5' } }), 'resource-456');
     assert.equal(treeItemBoardId({ id: 'endpoint:hil-1:0:' }), undefined);
+  });
+
+  test('reads a job id from its row, its open log or as given', () => {
+    assert.equal(treeItemJobId({ kind: 'job', job: { id: 'A-00042', state: 'FAILED' } }), 'A-00042');
+    assert.equal(treeItemJobId({ id: 'job:M-00007', label: 'M-00007' }), 'M-00007');
+    assert.equal(treeItemJobId({ scheme: 'thub-job', path: '/A-00042.log' }), 'A-00042');
+    assert.equal(treeItemJobId('A-00042'), 'A-00042');
+    for (const other of [undefined, '--help', '../x', { scheme: 'file', path: '/A-00042.log' }, { id: 'board:A-00042' }]){
+      assert.equal(treeItemJobId(other), undefined);
+    }
   });
 
   test('recovers forwarded service names without the tree label suffix', () => {

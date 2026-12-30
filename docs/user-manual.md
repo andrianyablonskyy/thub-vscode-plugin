@@ -28,6 +28,7 @@ settings table, see the [README](../README.md).
 14. [Status bar](#14-status-bar)
 15. [Troubleshooting and help](#15-troubleshooting-and-help)
 16. [Command reference](#16-command-reference)
+17. [Jobs](#17-jobs)
 
 ---
 
@@ -64,7 +65,7 @@ Open the **thub** icon in the Activity Bar. The view has three sections:
 - **Boards** — every resource in the lab, grouped by state: idle, mine,
   connecting, reserved by someone else, running a job, or offline. Each state has
   its own icon and label, not just a colour.
-- **Recent jobs** — the last jobs run on the lab.
+- **Recent jobs** — your last jobs. Click one for its log (see [Jobs](#17-jobs)).
 
 Use the view's refresh action (or **thub: Refresh boards**) to reload. The list
 also refreshes every 15 seconds while the view is visible.
@@ -284,3 +285,17 @@ Get help from your lab administrator, or see the README's
 | thub: Open / Copy forwarded service URL | Use a forwarded service. |
 | thub: Copy address | Copy a port's address. |
 | thub: Show log | Open the thub output channel. |
+| thub: Open job log… | Read a job's log in an editor tab. |
+| thub: Rerun job… / Edit and rerun job… | Run a finished job again, as it was or changed. |
+| thub: Cancel job… | Stop a queued or running job. |
+| thub: Open job in browser | Open the job's page on the dashboard. |
+
+## 17. Jobs
+
+Click a job under **Recent jobs**, or run **thub: Open job log…** with any job's id, to read its log in an editor tab. Search, copy and split view work as in any file. A running job's log keeps updating, and stays at the end unless you scroll up.
+
+- **Rerun job…** runs a finished job again as it was, after a confirmation.
+- **Edit and rerun job…** opens its parameters first: command, arguments, downloads, runner, labels, suite, timeout, priority and USB power.
+- If the job had variables (`--env`), the form always opens: TestHub doesn't keep their values once a job ends, so enter each one again or remove it. The extension doesn't store them either.
+
+The new job is yours, and its log opens by itself. **Cancel job…** and **Open job in browser** are on the same row and in the log tab's title bar.
